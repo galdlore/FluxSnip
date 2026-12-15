@@ -4,11 +4,13 @@ import {
   onTemplatesChanged,
   saveTemplate,
 } from '@/core/storage';
+import { astToRawPlainText } from '@/core/html/ast';
 import { sanitizeHtml } from '@/core/html/sanitize';
 import { newTemplate, validateTemplate } from '@/core/validate';
 import { t } from '@/core/i18n';
 import type { GmailTemplate, Platform, Template } from '@/core/types';
 import { createBodyEditor, type BodyEditor } from '../components/body-editor';
+import { createPlainBodyEditor } from '../components/plain-body-editor';
 import { createGmailFields, type GmailFieldsComponent } from './gmail-fields';
 import { confirmModal } from '../components/confirm-modal';
 import { showSaveError, showToast } from '../components/toast';
@@ -120,7 +122,8 @@ export function createTemplatesView(platform: Platform): HTMLElement {
   bodyGroup.className = 'form-group body-group';
   const bodyLabel = document.createElement('label');
   bodyLabel.textContent = t('options_template_body');
-  const bodyEditor: BodyEditor = createBodyEditor(platform);
+  const bodyEditor: BodyEditor =
+    platform === 'other' ? createPlainBodyEditor() : createBodyEditor(platform);
   const bodyError = document.createElement('div');
   bodyError.className = 'field-error';
   bodyGroup.appendChild(bodyLabel);
@@ -141,9 +144,15 @@ export function createTemplatesView(platform: Platform): HTMLElement {
       <tr><td><code>{{time}}</code></td><td>${t('options_var_time')} (HH:mm)</td></tr>
       <tr><td><code>{{weekday}}</code></td><td>${t('options_var_weekday')}</td></tr>
       ${
-        platform === 'gmail'
+        platform === 'gmail' || platform === 'other'
           ? `
       <tr><td><code>{{cursor}}</code></td><td>${t('options_var_cursor')}</td></tr>
+      `
+          : ''
+      }
+      ${
+        platform === 'gmail'
+          ? `
       <tr><td><code>{{to.name}}</code></td><td>${t('options_var_to_name')}</td></tr>
       <tr><td><code>{{to.firstName}}</code></td><td>${t('options_var_to_first_name')}</td></tr>
       <tr><td><code>{{to.lastName}}</code></td><td>${t('options_var_to_last_name')}</td></tr>
@@ -241,7 +250,8 @@ export function createTemplatesView(platform: Platform): HTMLElement {
         item.name.toLowerCase().includes(query) ||
         item.keyword.toLowerCase().includes(query) ||
         item.tags.some((tg) => tg.toLowerCase().includes(query)) ||
-        item.bodyHtml.toLowerCase().includes(query)
+        item.bodyHtml.toLowerCase().includes(query) ||
+        astToRawPlainText(item.bodyAst).toLowerCase().includes(query)
       );
     });
 

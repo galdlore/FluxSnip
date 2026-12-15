@@ -189,4 +189,51 @@ describe('runner runTemplate pipeline', () => {
 
     expect(editor.textContent).toBe('keyword');
   });
+
+  it('runs full pipeline on textarea using TextControlSelection', async () => {
+    const textarea = document.createElement('textarea');
+    textarea.value = 'Hi ;other!';
+    document.body.appendChild(textarea);
+    textarea.setSelectionRange(3, 9);
+
+    document.execCommand = vi.fn(() => false);
+
+    const otherTemplate: Template = {
+      id: 'tpl-other',
+      platform: 'other',
+      name: 'Other',
+      keyword: ';other',
+      tags: [],
+      bodyHtml: '<div>  Line1<br>Line2  </div>',
+      bodyAst: [
+        {
+          t: 'div',
+          c: [
+            { t: '#text', v: '  Line1' },
+            { t: 'br' },
+            { t: '#text', v: 'Line2  ' },
+          ],
+        },
+      ],
+      createdAt: 1000,
+      updatedAt: 1000,
+    };
+
+    const otherAdapter: PlatformAdapter = {
+      platform: 'other',
+      findEditor: () => textarea,
+      insertOrder: ['insertText', 'clipboard'],
+      isPlainEditor: () => true,
+      collectVars: async () => ({}),
+    };
+
+    await runTemplate(otherAdapter, textarea, otherTemplate, {
+      kind: 'textControl',
+      start: 3,
+      end: 9,
+    });
+
+    expect(textarea.value).toBe('Hi   Line1\nLine2  !');
+    textarea.remove();
+  });
 });

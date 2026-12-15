@@ -1,6 +1,6 @@
 # Privacy Policy for FluxSnip
 
-**Last Updated:** October 13, 2026
+**Last Updated:** December 15, 2026
 
 FluxSnip is an open-source browser extension licensed under the MIT License. This Privacy Policy explains how FluxSnip handles your data when you use the extension.
 
@@ -16,9 +16,9 @@ FluxSnip is built with a privacy-first architecture. It does not operate externa
 
 ## 3. Web Page Content and Message Data
 
-FluxSnip interacts with supported web applications (Gmail, Microsoft Teams, and Google Chat) solely to provide snippet expansion and template insertion:
+FluxSnip interacts with supported web applications (Gmail, Microsoft Teams, and Google Chat) and input fields on other websites solely to provide snippet expansion and template insertion:
 
-- **Local Execution:** Page DOM elements are inspected locally and in real time only to detect trigger keywords, position the template picker dialog, and insert snippet content into active message editors.
+- **Local Execution:** Page DOM elements are inspected locally and in real time only to detect trigger keywords, position the template picker dialog, and insert snippet content into active editors. Password fields (`type="password"`) and other excluded input types are never inspected or modified.
 - **No Retention of Drafts or Communications:** Message bodies, draft text, email contents, chat histories, recipient addresses, and contact details are never logged, recorded, or sent to external servers.
 - **Exception (Local Sender Caching in Gmail):** When composing messages in Gmail, sender (From) alias addresses found in your active account dropdown or profile badge are saved locally in your browser's `chrome.storage.local` to populate the From field dropdown in the FluxSnip settings. This data never leaves your device.
 - **User-Initiated Network Communications:**
@@ -31,7 +31,7 @@ FluxSnip requests only the minimum permissions necessary for its core functional
 
 - **`storage`**: Used to save templates, shortcuts, and configuration options locally on your machine.
 - **`unlimitedStorage`**: Allows storing rich templates containing embedded inline images (Base64 data) without being restricted by the default 10 MB local storage cap.
-- **Host Permissions (`https://mail.google.com/*`, `https://chat.google.com/*`, `https://teams.microsoft.com/*`, `https://teams.cloud.microsoft/*`)**: Required to run content scripts on supported webmail and chat platforms to detect typed keywords and insert template content into compose windows.
+- **Host Permissions (`https://mail.google.com/*`, `https://chat.google.com/*`, `https://teams.microsoft.com/*`, `https://teams.cloud.microsoft/*`, and `http://*/*`, `https://*/*`)**: Required to run content scripts on supported webmail, chat platforms, and general websites to detect typed keywords and insert template content into active text fields.
 
 ## 5. Remote Code and Security
 

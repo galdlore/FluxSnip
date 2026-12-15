@@ -1,5 +1,5 @@
 import type { PlatformAdapter } from './adapter';
-import { deepActiveElement, getCaretRange } from './dom';
+import { deepActiveElement, getCaretRange, isTextInputControl } from './dom';
 import { tryExpand } from './expander';
 import { openPicker } from './ui/picker';
 import { runTemplate } from './runner';
@@ -13,7 +13,7 @@ import {
 } from './storage';
 import { onFieldWaitRaised, setFieldWaitMs } from './timing';
 import { applyUiLanguage } from './ui-language';
-import { DEFAULT_SETTINGS, type Platform, type Settings, type Template } from './types';
+import { DEFAULT_SETTINGS, type InsertionTarget, type Platform, type Settings, type Template, type TextControlSelection } from './types';
 
 /**
  * Initializes content script runtime with given platform adapters.
@@ -25,6 +25,7 @@ export function startContent(adapters: PlatformAdapter[]): () => void {
     gmail: [],
     teams: [],
     chat: [],
+    other: [],
   };
 
   let isExecuting = false;
@@ -126,7 +127,7 @@ export function startContent(adapters: PlatformAdapter[]): () => void {
 
         isExecuting = true;
         try {
-          await runTemplate(adapter, editor, match.template, match.range);
+          await runTemplate(adapter, editor, match.template, match.target);
         } finally {
           isExecuting = false;
         }
@@ -146,43 +147,60 @@ export function startContent(adapters: PlatformAdapter[]): () => void {
       e.stopImmediatePropagation();
 
       const rawActive = deepActiveElement();
-      const savedRange = getCaretRange();
       let anchorRect: DOMRect;
+      let target: InsertionTarget;
+      let savedTextSelection: TextControlSelection | null = null;
 
-      if (rawActive && rawActive instanceof HTMLElement && !editor.contains(rawActive)) {
-        // Focused on header field (e.g. To, Cc, Subject): anchor popup near the active field
-        anchorRect = rawActive.getBoundingClientRect();
-      } else if (savedRange) {
-        const rect = savedRange.getBoundingClientRect();
-        if (rect.width > 0 || rect.height > 0) {
-          anchorRect = rect;
-        } else {
-          // Check getClientRects() for collapsed ranges in empty blocks
-          const clientRects = savedRange.getClientRects();
-          const firstRect = clientRects.length > 0 ? clientRects[0] : null;
-          if (firstRect && (firstRect.width > 0 || firstRect.height > 0)) {
-            anchorRect = firstRect;
-          } else {
-            // Anchor near the top of the editor instead of its bottom edge
-            const editorRect = editor.getBoundingClientRect();
-            anchorRect = new DOMRect(editorRect.left, editorRect.top, Math.min(editorRect.width, 440), 24);
-          }
-        }
-      } else {
+      if (isTextInputControl(editor)) {
+        const start = editor.selectionStart ?? editor.value.length;
+        const end = editor.selectionEnd ?? start;
+        savedTextSelection = { kind: 'textControl', start, end };
+        target = savedTextSelection;
         const editorRect = editor.getBoundingClientRect();
-        anchorRect = new DOMRect(editorRect.left, editorRect.top, Math.min(editorRect.width, 440), 24);
-      }
+        anchorRect = new DOMRect(
+          editorRect.left,
+          editorRect.top,
+          Math.min(editorRect.width, 440),
+          Math.min(editorRect.height, 40)
+        );
+      } else {
+        const savedRange = getCaretRange();
 
-      // Target range for template insertion (must be valid inside editor)
-      const targetRange =
-        savedRange && editor.contains(savedRange.commonAncestorContainer)
-          ? savedRange
-          : (() => {
-              const r = document.createRange();
-              r.selectNodeContents(editor);
-              r.collapse(false);
-              return r;
-            })();
+        if (rawActive && rawActive instanceof HTMLElement && !editor.contains(rawActive)) {
+          // Focused on header field (e.g. To, Cc, Subject): anchor popup near the active field
+          anchorRect = rawActive.getBoundingClientRect();
+        } else if (savedRange) {
+          const rect = savedRange.getBoundingClientRect();
+          if (rect.width > 0 || rect.height > 0) {
+            anchorRect = rect;
+          } else {
+            // Check getClientRects() for collapsed ranges in empty blocks
+            const clientRects = savedRange.getClientRects();
+            const firstRect = clientRects.length > 0 ? clientRects[0] : null;
+            if (firstRect && (firstRect.width > 0 || firstRect.height > 0)) {
+              anchorRect = firstRect;
+            } else {
+              // Anchor near the top of the editor instead of its bottom edge
+              const editorRect = editor.getBoundingClientRect();
+              anchorRect = new DOMRect(editorRect.left, editorRect.top, Math.min(editorRect.width, 440), 24);
+            }
+          }
+        } else {
+          const editorRect = editor.getBoundingClientRect();
+          anchorRect = new DOMRect(editorRect.left, editorRect.top, Math.min(editorRect.width, 440), 24);
+        }
+
+        // Target range for template insertion (must be valid inside editor)
+        target =
+          savedRange && editor.contains(savedRange.commonAncestorContainer)
+            ? savedRange
+            : (() => {
+                const r = document.createRange();
+                r.selectNodeContents(editor);
+                r.collapse(false);
+                return r;
+              })();
+      }
 
       const templates = templatesCache[adapter.platform] ?? [];
 
@@ -192,13 +210,20 @@ export function startContent(adapters: PlatformAdapter[]): () => void {
         onSelect: async (selected) => {
           isExecuting = true;
           try {
-            await runTemplate(adapter, editor, selected, targetRange);
+            await runTemplate(adapter, editor, selected, target);
           } finally {
             isExecuting = false;
           }
         },
         onClose: () => {
-          if (rawActive && rawActive instanceof HTMLElement && rawActive.isConnected) {
+          if (savedTextSelection && isTextInputControl(editor) && editor.isConnected) {
+            editor.focus();
+            try {
+              editor.setSelectionRange(savedTextSelection.start, savedTextSelection.end);
+            } catch {
+              // Ignore selection restore error
+            }
+          } else if (rawActive && rawActive instanceof HTMLElement && rawActive.isConnected) {
             rawActive.focus();
           } else {
             editor.focus();

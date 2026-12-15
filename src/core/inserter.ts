@@ -1,5 +1,5 @@
-import { astToChatText, astToDom, astToPlainText } from './html/ast';
-import { dispatchInput, isRangeInside, sleep, waitFor } from './dom';
+import { astToChatText, astToDom, astToPlainText, astToRawPlainText, isRawPlainAst } from './html/ast';
+import { dispatchInput, isRangeInside, isTextInputControl, sleep, waitFor, type TextInputControl } from './dom';
 import { armFallbackUndo, clearFallbackUndo } from './fallback-undo';
 import { tOr } from './i18n';
 import {
@@ -117,10 +117,34 @@ function restoreExtracted(range: Range, sel: Selection, extracted: DocumentFragm
   sel.addRange(range);
 }
 
-function findCursorMarkOffset(ast: AstNode[], useChatText: boolean): number | null {
-  const rawText = useChatText ? astToChatText(ast) : astToPlainText(ast);
+function findCursorMarkOffset(ast: AstNode[], useChatText: boolean, isPlain = false): number | null {
+  const rawText = useChatText
+    ? astToChatText(ast)
+    : isPlain && isRawPlainAst(ast)
+      ? astToRawPlainText(ast)
+      : astToPlainText(ast);
   const idx = rawText.indexOf(CURSOR_MARK);
   return idx >= 0 ? idx : null;
+}
+
+function setNativeTextControlValue(control: TextInputControl, start: number, end: number, text: string): void {
+  const proto = control instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  const descriptor = Object.getOwnPropertyDescriptor(proto, 'value');
+  const nextValue = control.value.slice(0, start) + text + control.value.slice(end);
+
+  if (descriptor && typeof descriptor.set === 'function') {
+    descriptor.set.call(control, nextValue);
+  } else {
+    control.value = nextValue;
+  }
+
+  const caretPos = start + text.length;
+  try {
+    control.setSelectionRange(caretPos, caretPos);
+  } catch {
+    // Ignore selection errors
+  }
+  dispatchInput(control, 'insertText');
 }
 
 function applyCursorPlacement(editor: HTMLElement, plainTextLen: number, cursorOffset: number | null): void {
@@ -159,6 +183,7 @@ export async function insertContent(
   const htmlContent = useChatText && content.chatHtml ? content.chatHtml : content.html;
   const doc = editor.ownerDocument || document;
   const win = doc.defaultView || window;
+  const cursorOffset = findCursorMarkOffset(content.ast, useChatText, isPlain);
   clearFallbackUndo();
 
   for (const method of order) {
@@ -262,6 +287,9 @@ export async function insertContent(
           // A synthetic paste has no default action, so unless a listener inserted
           // synchronously, nothing is coming: fall back right away.
           if (readText() !== beforeText) {
+            if (isPlain && cursorOffset !== null) {
+              applyCursorPlacement(editor, plainText.length, cursorOffset);
+            }
             return { ok: true, method: 'paste' };
           }
           continue;
@@ -271,12 +299,61 @@ export async function insertContent(
         // Falling back too early would insert the content twice.
         const changed = await waitFor(() => readText() !== beforeText, { timeout: 500, interval: 20 });
         if (changed) {
+          if (isPlain && cursorOffset !== null) {
+            applyCursorPlacement(editor, plainText.length, cursorOffset);
+          }
           return { ok: true, method: 'paste' };
         }
         console.warn('[FluxSnip] Paste was accepted by the editor but produced no change; falling back.');
       }
 
       if (method === 'insertText') {
+        if (isTextInputControl(editor)) {
+          try {
+            if (doc.activeElement !== editor) {
+              editor.focus();
+            }
+          } catch {
+            // Ignore focus error
+          }
+
+          const beforeValue = editor.value;
+          const selStart = editor.selectionStart ?? beforeValue.length;
+          const selEnd = editor.selectionEnd ?? selStart;
+          const textToInsert =
+            editor instanceof HTMLInputElement
+              ? plainText.replace(/\r?\n/g, ' ')
+              : plainText.replace(/\r\n/g, '\n');
+          const expectedValue =
+            beforeValue.slice(0, selStart) + textToInsert + beforeValue.slice(selEnd);
+
+          let execHandled = false;
+          if (typeof doc.execCommand === 'function') {
+            try {
+              execHandled = doc.execCommand('insertText', false, textToInsert);
+            } catch {
+              execHandled = false;
+            }
+          }
+
+          await sleep(10);
+
+          if (!execHandled || editor.value !== expectedValue) {
+            setNativeTextControlValue(editor, selStart, selEnd, textToInsert);
+          }
+
+          if (cursorOffset !== null) {
+            const targetPos = Math.min(editor.value.length, selStart + cursorOffset);
+            try {
+              editor.setSelectionRange(targetPos, targetPos);
+            } catch {
+              // Ignore selection errors
+            }
+          }
+
+          return { ok: true, method: 'insertText' };
+        }
+
         if (typeof doc.execCommand !== 'function') {
           continue;
         }
@@ -300,8 +377,6 @@ export async function insertContent(
 
         const beforeText = editor.innerText || editor.textContent || '';
         let success = false;
-
-        const cursorOffset = findCursorMarkOffset(content.ast, useChatText);
 
         if ((useChatText || isPlain) && plainText.includes('\n')) {
           // Dispatch line-by-line with insertLineBreak (Shift+Enter equivalent) to prevent premature submission
@@ -362,20 +437,26 @@ export async function insertContent(
       }
 
       if (method === 'clipboard') {
-        const htmlBlob = new Blob([htmlContent], { type: 'text/html' });
         const textBlob = new Blob([plainText], { type: 'text/plain' });
+        const itemInit: Record<string, Blob> = { 'text/plain': textBlob };
+        if (!isPlain) {
+          itemInit['text/html'] = new Blob([htmlContent], { type: 'text/html' });
+        }
 
-        await navigator.clipboard.write([
-          new ClipboardItem({
-            'text/html': htmlBlob,
-            'text/plain': textBlob,
-          }),
-        ]);
+        await navigator.clipboard.write([new ClipboardItem(itemInit)]);
 
         // Delete current selection / token range only after clipboard write succeeds
-        const sel = win.getSelection();
-        if (sel && sel.rangeCount > 0) {
-          sel.getRangeAt(0).deleteContents();
+        if (isTextInputControl(editor)) {
+          const selStart = editor.selectionStart ?? editor.value.length;
+          const selEnd = editor.selectionEnd ?? selStart;
+          if (selEnd > selStart) {
+            setNativeTextControlValue(editor, selStart, selEnd, '');
+          }
+        } else {
+          const sel = win.getSelection();
+          if (sel && sel.rangeCount > 0) {
+            sel.getRangeAt(0).deleteContents();
+          }
         }
 
         showToast(tOr('toast_clipboard_ready', 'Copied to clipboard. Press Ctrl+V to paste.'), 'info');

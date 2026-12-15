@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>その他 — FluxSnip ヘルプ</title>
+    <link rel="stylesheet" href="../help.css" />
+  </head>
+  <body>
+    <a class="skip" href="#content">本文へスキップ</a>
+    <header class="top">
+      <p class="brand">FluxSnip <span>ヘルプ</span></p>
+      <p class="lang-switch"><a href="../en/other.html" lang="en" hreflang="en">English</a></p>
+    </header>
+    <div class="layout">
+      <nav class="sidenav" aria-label="ヘルプのページ">
+        <a href="index.html">概要</a>
+        <a href="gmail.html">Gmail</a>
+        <a href="teams.html">Teams</a>
+        <a href="chat.html">Google Chat</a>
+        <a href="other.html" aria-current="page">その他</a>
+        <a href="settings.html">設定</a>
+        <a href="backup.html">バックアップ</a>
+      </nav>
+      <main id="content">
+        <h1>その他</h1>
+        <p class="lede">このタブの定型文は、Gmail・Microsoft Teams・Google Chat 以外のすべての Web サイトで使えます。掲示板や X（旧 Twitter）などの入力欄にプレーンテキストを挿入します。</p>
+        <p>作成、保存、検索の基本手順は<a href="index.html">概要</a>にあります。</p>
+
+        <h2>挿入する</h2>
+        <p>テキスト入力欄にカーソルを置き、キーワードを入力して <kbd>Tab</kbd> を押します。ピッカー（初期値 <kbd>Alt</kbd>+<kbd>J</kbd>）から <kbd>Enter</kbd> でも挿入できます。</p>
+        <ul>
+          <li><strong>1行の入力欄</strong>（<code>&lt;input type="text"&gt;</code>、<code>search</code>、<code>url</code>、<code>tel</code>）では、定型文内の改行は半角スペースに置き換わります。</li>
+          <li><strong>複数行の入力欄</strong>（<code>&lt;textarea&gt;</code>）や <strong>X の投稿欄などの編集可能領域</strong>（<code>contenteditable</code>）では、改行もそのまま展開されます。</li>
+        </ul>
+
+        <h2>使える変数</h2>
+        <p>書式設定（太字や表など）はなく、入力したそのままのプレーンテキストが展開されます。以下の変数が利用できます。</p>
+        <ul>
+          <li><code>{{date}}</code> / <code>{{date:書式}}</code> — 日付</li>
+          <li><code>{{time}}</code> — 時刻</li>
+          <li><code>{{weekday}}</code> — 曜日</li>
+          <li><code>{{cursor}}</code> — 展開後のカーソル位置</li>
+        </ul>
+        <p><code>{{to.name}}</code> や <code>{{from.name}}</code> などの宛先・差出人変数は Gmail 用です。</p>
+
+        <h2>対象外となる欄</h2>
+        <p>セキュリティおよびブラウザ仕様上の理由から、以下は対象外です。</p>
+        <ul>
+          <li>パスワード入力欄（<code>type="password"</code>）、<code>email</code>、<code>number</code>、読み取り専用・無効化された入力欄</li>
+          <li>Gmail・Microsoft Teams・Google Chat のページ（それぞれ専用のタブが動作します）</li>
+        </ul>
+      </main>
+    </div>
+    <p class="page-footer">このページは、OS のライトモード／ダークモードに従います。</p>
+  </body>
+</html>

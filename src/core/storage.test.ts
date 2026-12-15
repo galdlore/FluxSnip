@@ -53,9 +53,10 @@ describe('storage module', () => {
     expect(initial.enabled.gmail).toBe(true);
     expect(initial.uiLanguage).toBe('auto');
 
-    await saveSettings({ enabled: { gmail: false, teams: true, chat: true } });
+    await saveSettings({ enabled: { gmail: false, teams: true, chat: true, other: false } });
     const modified = await getSettings();
     expect(modified.enabled.gmail).toBe(false);
+    expect(modified.enabled.other).toBe(false);
     expect(modified.fieldWaitMs).toBe(150);
 
     await saveSettings({ fieldWaitMs: 50 });
@@ -69,13 +70,37 @@ describe('storage module', () => {
     expect(localized.fieldWaitMs).toBe(50);
   });
 
-  it('fills in fieldWaitMs for settings stored before it existed', async () => {
+  it('fills in fieldWaitMs and enabled.other for settings stored before they existed', async () => {
     await browser.storage.local.set({
-      settings: { pickerShortcut: { code: 'KeyK', ctrl: false, alt: true, shift: false, meta: false } },
+      settings: {
+        pickerShortcut: { code: 'KeyK', ctrl: false, alt: true, shift: false, meta: false },
+        enabled: { gmail: false, teams: true, chat: true },
+      },
     });
     const s = await getSettings();
     expect(s.fieldWaitMs).toBe(150);
     expect(s.uiLanguage).toBe('auto');
+    expect(s.enabled.gmail).toBe(false);
+    expect(s.enabled.other).toBe(true);
+  });
+
+  it('saves and retrieves other platform templates', async () => {
+    const tpl = {
+      id: 'other-1',
+      platform: 'other' as const,
+      name: 'Other Template',
+      keyword: ';oth',
+      tags: [],
+      bodyHtml: '<div>Plain</div>',
+      bodyAst: [{ t: 'div', c: [{ t: '#text' as const, v: 'Plain' }] }],
+      createdAt: 1000,
+      updatedAt: 1000,
+    };
+
+    await saveTemplate(tpl);
+    const list = await getTemplates('other');
+    expect(list).toHaveLength(1);
+    expect(list[0]?.name).toBe('Other Template');
   });
 
   it('manages knownFromAddresses with deduplication and 50 address cap', async () => {

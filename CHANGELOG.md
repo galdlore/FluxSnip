@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Add "Other" platform for plain-text keyword and picker expansion on all websites outside Gmail, Teams, and Google Chat.
+- Support `<input>`, `<textarea>`, and `contenteditable` editors on general websites, preserving whitespace and newlines.
+
 ## 0.2.0
 
 - Support Japanese keywords (Kanji, Hiragana, Katakana, and Japanese symbols).

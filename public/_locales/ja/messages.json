@@ -4,7 +4,7 @@
     "description": "拡張機能名"
   },
   "ext_description": {
-    "message": "Gmail・Microsoft Teams・Google Chat 用のキーワード展開定型文ツール",
+    "message": "Gmail・Microsoft Teams・Google Chat・その他の Web サイト用のキーワード展開定型文ツール",
     "description": "拡張機能の説明"
   },
   "validate_name_required": {
@@ -50,6 +50,7 @@
   "options_tab_gmail": { "message": "Gmail" },
   "options_tab_teams": { "message": "Teams" },
   "options_tab_chat": { "message": "Google Chat" },
+  "options_tab_other": { "message": "その他" },
   "options_tab_settings": { "message": "設定" },
   "options_tab_backup": { "message": "バックアップ" },
   "options_search_placeholder": { "message": "テンプレートを検索..." },
@@ -70,7 +71,7 @@
   "options_var_to_email": { "message": "第1宛先のメールアドレス" },
   "options_var_from_name": { "message": "差出人氏名" },
   "options_var_from_email": { "message": "差出人メールアドレス" },
-  "options_var_cursor": { "message": "展開後のカーソル位置（Gmail 本文のみ。他では無視されます）" },
+  "options_var_cursor": { "message": "展開後のカーソル位置（Gmail 本文および「その他」で有効。他では無視されます）" },
   "options_save_btn": { "message": "保存 (Ctrl+S)" },
   "options_duplicate_btn": { "message": "複製" },
   "options_delete_btn": { "message": "削除" },
@@ -110,6 +111,7 @@
   "options_platform_gmail": { "message": "Gmail (mail.google.com)" },
   "options_platform_teams": { "message": "Microsoft Teams (teams.microsoft.com / teams.cloud.microsoft)" },
   "options_platform_chat": { "message": "Google Chat (chat.google.com)" },
+  "options_platform_other": { "message": "その他の Web サイト（Gmail・Teams・Chat 以外の全サイトでプレーンテキスト展開）" },
   "options_known_from_title": { "message": "検出済み Gmail 差出人エイリアス" },
   "options_known_from_desc": { "message": "Gmail の作成画面で検出された差出人候補のアドレスです。" },
   "options_known_from_empty": { "message": "検出されたアドレスはまだありません。" },
@@ -123,6 +125,7 @@
   "options_export_gmail": { "message": "Gmailのみ" },
   "options_export_teams": { "message": "Teamsのみ" },
   "options_export_chat": { "message": "Chatのみ" },
+  "options_export_other": { "message": "その他のみ" },
   "options_export_success": { "message": "バックアップファイルを書き出しました。" },
   "options_export_failed": { "message": "バックアップの書き出しに失敗しました: $1" },
   "options_save_failed": { "message": "保存に失敗しました: $1" },
@@ -219,6 +222,7 @@
   "options_from_placeholder": { "message": "alias@example.com" },
   "options_recipients_placeholder": { "message": "alice@example.com, bob@example.com" },
   "editor_html_placeholder": { "message": "ここに HTML を入力" },
+  "editor_plain_placeholder": { "message": "展開するプレーンテキストを入力..." },
   "editor_link_placeholder": { "message": "https://example.com" },
   "picker_dialog_label": { "message": "定型文ピッカー" },
   "picker_empty_preview": { "message": "（空）" },

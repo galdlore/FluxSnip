@@ -23,6 +23,7 @@ const HELP_PAGE_FOR_TAB: Record<TabType, HelpPage> = {
   gmail: 'gmail',
   teams: 'teams',
   chat: 'chat',
+  other: 'other',
   settings: 'settings',
   backup: 'backup',
 };
@@ -63,7 +64,7 @@ async function initOptionsApp() {
 
     let view = viewCache.get(tab);
     if (!view) {
-      if (tab === 'gmail' || tab === 'teams' || tab === 'chat') {
+      if (tab === 'gmail' || tab === 'teams' || tab === 'chat' || tab === 'other') {
         view = createTemplatesView(tab);
       } else if (tab === 'settings') {
         view = createSettingsView();

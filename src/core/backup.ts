@@ -34,6 +34,7 @@ export function buildExport(data: {
       gmail: data.templates.gmail || [],
       teams: data.templates.teams || [],
       chat: data.templates.chat || [],
+      other: data.templates.other || [],
     },
     ...(data.settings ? { settings: data.settings } : {}),
   };
@@ -155,6 +156,7 @@ export function parseImport(json: string): ImportPreview {
     gmail: [],
     teams: [],
     chat: [],
+    other: [],
   };
   let settings: Settings | undefined;
 
@@ -163,7 +165,7 @@ export function parseImport(json: string): ImportPreview {
     raw = JSON.parse(json);
   } catch (err: any) {
     return {
-      counts: { gmail: 0, teams: 0, chat: 0 },
+      counts: { gmail: 0, teams: 0, chat: 0, other: 0 },
       errors: [`Invalid JSON: ${err?.message || 'Parse error'}`],
       data: resultData,
       sensitiveItems,
@@ -172,7 +174,7 @@ export function parseImport(json: string): ImportPreview {
 
   if (!raw || typeof raw !== 'object') {
     return {
-      counts: { gmail: 0, teams: 0, chat: 0 },
+      counts: { gmail: 0, teams: 0, chat: 0, other: 0 },
       errors: ['Invalid backup: Root is not an object'],
       data: resultData,
       sensitiveItems,
@@ -181,7 +183,7 @@ export function parseImport(json: string): ImportPreview {
 
   if (raw.app !== 'FluxSnip') {
     return {
-      counts: { gmail: 0, teams: 0, chat: 0 },
+      counts: { gmail: 0, teams: 0, chat: 0, other: 0 },
       errors: [`Unsupported application backup: expected FluxSnip, got ${raw.app}`],
       data: resultData,
       sensitiveItems,
@@ -302,6 +304,7 @@ export function parseImport(json: string): ImportPreview {
       gmail: resultData.gmail.length,
       teams: resultData.teams.length,
       chat: resultData.chat.length,
+      other: resultData.other.length,
     },
     errors,
     data: resultData,
@@ -318,7 +321,7 @@ export async function applyImport(
   includeSettings: boolean
 ): Promise<{ added: number; updated: number; skipped: number }> {
   const totalIncoming =
-    p.data.gmail.length + p.data.teams.length + p.data.chat.length;
+    p.data.gmail.length + p.data.teams.length + p.data.chat.length + p.data.other.length;
 
   if (mode === 'replace' && totalIncoming === 0) {
     throw new Error('Cannot replace templates: backup file contains 0 valid templates.');
@@ -332,6 +335,7 @@ export async function applyImport(
     gmail: [],
     teams: [],
     chat: [],
+    other: [],
   };
 
   for (const platform of PLATFORMS) {

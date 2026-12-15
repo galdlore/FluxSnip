@@ -1,9 +1,9 @@
 import type { PlatformAdapter } from './adapter';
-import { isRangeInside, restoreRange } from './dom';
+import { isTargetInside, isTextControlSelection, restoreTarget } from './dom';
 import { renderTemplate } from './engine';
 import { getUiLocale, tOr } from './i18n';
 import { insertContent } from './inserter';
-import type { GmailTemplate, Template, TemplateVars } from './types';
+import type { GmailTemplate, InsertionTarget, Template, TemplateVars } from './types';
 import { showToast } from './ui/toast';
 
 /**
@@ -18,10 +18,10 @@ export async function runTemplate(
   adapter: PlatformAdapter,
   editor: HTMLElement,
   template: Template,
-  range: Range
+  target: InsertionTarget
 ): Promise<void> {
   try {
-    if (!isRangeInside(editor, range)) {
+    if (!isTargetInside(editor, target)) {
       showToast(tOr('toast_range_lost', 'The insertion point was lost, so nothing was inserted.'), 'error');
       return;
     }
@@ -84,7 +84,7 @@ export async function runTemplate(
         targetEditor = reFound;
       }
     }
-    if (!restoreRange(targetEditor, range)) {
+    if (!restoreTarget(targetEditor, target)) {
       showToast(tOr('toast_range_lost', 'The insertion point was lost, so nothing was inserted.'), 'error');
       return;
     }
@@ -95,13 +95,14 @@ export async function runTemplate(
       ? adapter.getInsertOrder(targetEditor)
       : adapter.insertOrder;
 
+    const targetRange = isTextControlSelection(target) ? null : target;
     const result = await insertContent(
       targetEditor,
       rendered,
       insertOrder,
       isChat,
       isPlain,
-      range
+      targetRange
     );
 
     if (!result.ok) {

@@ -3,7 +3,7 @@ import jaCatalog from '../../public/_locales/ja/messages.json' with { type: 'jso
 import { setMessageCatalog } from './i18n';
 import { normalizeUiLanguage, type UiLanguage } from './types';
 
-export const HELP_PAGES = ['index', 'gmail', 'teams', 'chat', 'settings', 'backup'] as const;
+export const HELP_PAGES = ['index', 'gmail', 'teams', 'chat', 'other', 'settings', 'backup'] as const;
 export type HelpPage = (typeof HELP_PAGES)[number];
 
 const CATALOGS = {

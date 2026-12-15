@@ -4,6 +4,7 @@ import {
   FIELD_WAIT_MIN_MS,
   FIELD_WAIT_SAFE_MS,
   normalizeUiLanguage,
+  type Platform,
   type Settings,
   type UiLanguage,
 } from '@/core/types';
@@ -141,7 +142,7 @@ export function createSettingsView(): HTMLElement {
   const togglesList = document.createElement('div');
   togglesList.className = 'toggle-list';
 
-  function createToggle(platformId: 'gmail' | 'teams' | 'chat', labelKey: string) {
+  function createToggle(platformId: Platform, labelKey: string) {
     const label = document.createElement('label');
     label.className = 'toggle-item';
 
@@ -170,6 +171,7 @@ export function createSettingsView(): HTMLElement {
   togglesList.appendChild(createToggle('gmail', 'options_platform_gmail'));
   togglesList.appendChild(createToggle('teams', 'options_platform_teams'));
   togglesList.appendChild(createToggle('chat', 'options_platform_chat'));
+  togglesList.appendChild(createToggle('other', 'options_platform_other'));
 
   togglesSection.appendChild(togglesTitle);
   togglesSection.appendChild(togglesList);
@@ -343,6 +345,7 @@ export function createSettingsView(): HTMLElement {
     (container.querySelector('#toggle-gmail') as HTMLInputElement).checked = s.enabled.gmail;
     (container.querySelector('#toggle-teams') as HTMLInputElement).checked = s.enabled.teams;
     (container.querySelector('#toggle-chat') as HTMLInputElement).checked = s.enabled.chat;
+    (container.querySelector('#toggle-other') as HTMLInputElement).checked = s.enabled.other;
     if (document.activeElement !== waitInput) {
       waitInput.value = String(s.fieldWaitMs);
     }

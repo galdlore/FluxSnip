@@ -236,6 +236,64 @@ function renderNodeToPlainText(node: AstNode, ctx: PlainTextContext): string {
 }
 
 /**
+ * Converts plain text into lossless HTML wrapped in <div> so DOMParser preserves leading whitespace and newlines.
+ */
+export function plainTextToHtml(text: string): string {
+  if (!text) return '';
+  const normalized = text.replace(/\r\n?/g, '\n');
+  const html = escapeHtml(normalized).replace(/\n/g, '<br>');
+  return `<div>${html}</div>`;
+}
+
+function areInlinePlainNodes(nodes: AstNode[]): boolean {
+  for (const node of nodes) {
+    if (isAstText(node)) continue;
+    if (node.t.toLowerCase() === 'br' && (!node.c || node.c.length === 0)) continue;
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Checks whether an AST represents raw plain text (only #text and <br>, or a single <div> wrapping them).
+ */
+export function isRawPlainAst(nodes: AstNode[]): boolean {
+  if (nodes.length === 0) return true;
+  const first = nodes[0];
+  if (nodes.length === 1 && first && isAstElement(first) && first.t.toLowerCase() === 'div') {
+    if (first.a && Object.keys(first.a).length > 0) return false;
+    return areInlinePlainNodes(first.c ?? []);
+  }
+  return areInlinePlainNodes(nodes);
+}
+
+/**
+ * Converts a raw plain-text AST back to exact plain text without trimming or collapsing newlines.
+ * Falls back to astToPlainText for rich ASTs.
+ */
+export function astToRawPlainText(nodes: AstNode[]): string {
+  if (!isRawPlainAst(nodes)) {
+    return astToPlainText(nodes);
+  }
+
+  const first = nodes[0];
+  const inlineNodes =
+    nodes.length === 1 && first && isAstElement(first) && first.t.toLowerCase() === 'div'
+      ? (first.c ?? [])
+      : nodes;
+
+  let out = '';
+  for (const node of inlineNodes) {
+    if (isAstText(node)) {
+      out += node.v;
+    } else if (node.t.toLowerCase() === 'br') {
+      out += '\n';
+    }
+  }
+  return out;
+}
+
+/**
  * Converts AST to human-readable plain text.
  */
 export function astToPlainText(nodes: AstNode[]): string {

@@ -4,7 +4,7 @@
     "description": "Extension name"
   },
   "ext_description": {
-    "message": "Keyword-triggered text templates for Gmail, Microsoft Teams and Google Chat.",
+    "message": "Keyword-triggered text templates for Gmail, Microsoft Teams, Google Chat, and other websites.",
     "description": "Extension description"
   },
   "validate_name_required": {
@@ -50,6 +50,7 @@
   "options_tab_gmail": { "message": "Gmail" },
   "options_tab_teams": { "message": "Teams" },
   "options_tab_chat": { "message": "Google Chat" },
+  "options_tab_other": { "message": "Other" },
   "options_tab_settings": { "message": "Settings" },
   "options_tab_backup": { "message": "Backup" },
   "options_search_placeholder": { "message": "Search templates..." },
@@ -70,7 +71,7 @@
   "options_var_to_email": { "message": "Primary recipient's email" },
   "options_var_from_name": { "message": "Sender name" },
   "options_var_from_email": { "message": "Sender email" },
-  "options_var_cursor": { "message": "Caret position after expansion (Gmail body only; ignored elsewhere)" },
+  "options_var_cursor": { "message": "Caret position after expansion (Gmail and Other; ignored elsewhere)" },
   "options_save_btn": { "message": "Save (Ctrl+S)" },
   "options_duplicate_btn": { "message": "Duplicate" },
   "options_delete_btn": { "message": "Delete" },
@@ -110,6 +111,7 @@
   "options_platform_gmail": { "message": "Gmail (mail.google.com)" },
   "options_platform_teams": { "message": "Microsoft Teams (teams.microsoft.com / teams.cloud.microsoft)" },
   "options_platform_chat": { "message": "Google Chat (chat.google.com)" },
+  "options_platform_other": { "message": "Other websites (plain text expansion on all other sites)" },
   "options_known_from_title": { "message": "Discovered Gmail Sender Aliases" },
   "options_known_from_desc": { "message": "Known From addresses discovered from your Gmail composer." },
   "options_known_from_empty": { "message": "No sender aliases recorded yet." },
@@ -123,6 +125,7 @@
   "options_export_gmail": { "message": "Export Gmail" },
   "options_export_teams": { "message": "Export Teams" },
   "options_export_chat": { "message": "Export Chat" },
+  "options_export_other": { "message": "Export Other" },
   "options_export_success": { "message": "Templates exported successfully." },
   "options_export_failed": { "message": "Export failed: $1" },
   "options_save_failed": { "message": "Save failed: $1" },
@@ -219,6 +222,7 @@
   "options_from_placeholder": { "message": "alias@example.com" },
   "options_recipients_placeholder": { "message": "alice@example.com, bob@example.com" },
   "editor_html_placeholder": { "message": "Write HTML here" },
+  "editor_plain_placeholder": { "message": "Enter plain text template..." },
   "editor_link_placeholder": { "message": "https://example.com" },
   "picker_dialog_label": { "message": "Template picker" },
   "picker_empty_preview": { "message": "(empty)" },

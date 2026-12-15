@@ -32,6 +32,7 @@ describe('backup module', () => {
         gmail: [tpl],
         teams: [],
         chat: [],
+        other: [],
       },
     });
 
@@ -153,7 +154,7 @@ describe('backup module', () => {
 
     expect(preview.settings).toEqual({
       pickerShortcut: { code: 'KeyK', ctrl: false, alt: true, shift: false, meta: false },
-      enabled: { gmail: false, teams: true, chat: true },
+      enabled: { gmail: false, teams: true, chat: true, other: true },
       fieldWaitMs: 150,
       uiLanguage: 'auto',
     });
@@ -311,5 +312,58 @@ describe('backup module', () => {
     expect(types).toContain('autoSubmitAi');
     const bccItem = preview.sensitiveItems.find((s) => s.type === 'bcc');
     expect(bccItem?.detail).toBe('secret@example.com');
+  });
+
+  it('roundtrips other platform templates preserving newlines and special characters', async () => {
+    const otherTpl: Template = {
+      id: 'o-1',
+      platform: 'other',
+      name: 'Forum Reply',
+      keyword: ';rep',
+      tags: ['bbs'],
+      bodyHtml: '<div>  Hello &lt;user&gt;<br><br>Regards  </div>',
+      bodyAst: [],
+      createdAt: 100,
+      updatedAt: 100,
+    };
+
+    const json = buildExport({
+      templates: { gmail: [], teams: [], chat: [], other: [otherTpl] },
+    });
+
+    const preview = parseImport(json);
+    expect(preview.errors).toHaveLength(0);
+    expect(preview.counts.other).toBe(1);
+
+    const res = await applyImport(preview, 'replace', false);
+    expect(res.added).toBe(1);
+
+    const saved = await getTemplates('other');
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.bodyHtml).toBe('<div>  Hello &lt;user&gt;<br><br>Regards  </div>');
+  });
+
+  it('handles legacy backups missing the other templates key', () => {
+    const legacyJson = JSON.stringify({
+      app: 'FluxSnip',
+      schemaVersion: 1,
+      templates: {
+        gmail: [],
+        teams: [
+          {
+            id: 't-legacy',
+            name: 'Legacy Teams',
+            keyword: ';leg',
+            bodyHtml: '<p>Legacy</p>',
+          },
+        ],
+        chat: [],
+      },
+    });
+
+    const preview = parseImport(legacyJson);
+    expect(preview.errors).toHaveLength(0);
+    expect(preview.counts.teams).toBe(1);
+    expect(preview.counts.other).toBe(0);
   });
 });

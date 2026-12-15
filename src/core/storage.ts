@@ -3,6 +3,7 @@ import {
   clampFieldWaitMs,
   DEFAULT_SETTINGS,
   normalizeUiLanguage,
+  PLATFORMS,
   type Platform,
   type Settings,
   type Template,
@@ -178,9 +179,9 @@ export function onTemplatesChanged(cb: (platform: Platform) => void): () => void
     if (areaName !== 'local') return;
     for (const key of Object.keys(changes)) {
       if (key.startsWith(STORAGE_KEYS.TEMPLATES_PREFIX)) {
-        const platform = key.slice(STORAGE_KEYS.TEMPLATES_PREFIX.length) as Platform;
-        if (platform === 'gmail' || platform === 'teams' || platform === 'chat') {
-          cb(platform);
+        const platform = key.slice(STORAGE_KEYS.TEMPLATES_PREFIX.length);
+        if ((PLATFORMS as readonly string[]).includes(platform)) {
+          cb(platform as Platform);
         }
       }
     }

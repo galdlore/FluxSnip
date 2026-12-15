@@ -898,6 +898,25 @@ select:focus-visible {
   resize: vertical;
 }
 
+/* Plain Body Textarea ("Other" platform) */
+.plain-body-textarea {
+  width: 100%;
+  min-height: 240px;
+  padding: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  border: none;
+  outline: none;
+  resize: vertical;
+}
+
+.editor-header .toolbar-var-select {
+  margin-left: 0;
+}
+
 /* Preview Pane */
 .editor-preview-wrapper {
   display: flex;

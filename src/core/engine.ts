@@ -10,6 +10,7 @@ import {
   astToChatText,
   astToHtml,
   astToPlainText,
+  astToRawPlainText,
   joinSplitPlaceholders,
   mapAstText,
 } from './html/ast';
@@ -197,7 +198,7 @@ export function renderTemplate(t: Template, vars: TemplateVars): RenderedContent
   return {
     ast: substitutedAst,
     html: astToHtml(cleanAst),
-    text: astToPlainText(cleanAst),
+    text: t.platform === 'other' ? astToRawPlainText(cleanAst) : astToPlainText(cleanAst),
     chatText: astToChatText(cleanAst),
     chatHtml: astToChatHtml(cleanAst),
   };

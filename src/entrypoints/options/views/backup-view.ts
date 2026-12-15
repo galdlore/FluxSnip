@@ -44,10 +44,11 @@ export function createBackupView(): HTMLElement {
     const gmail = (!filterPlatform || filterPlatform === 'gmail') ? await getTemplates('gmail') : [];
     const teams = (!filterPlatform || filterPlatform === 'teams') ? await getTemplates('teams') : [];
     const chat = (!filterPlatform || filterPlatform === 'chat') ? await getTemplates('chat') : [];
+    const other = (!filterPlatform || filterPlatform === 'other') ? await getTemplates('other') : [];
     const settings = !filterPlatform ? await getSettings() : undefined;
 
     const json = buildExport({
-      templates: { gmail, teams, chat },
+      templates: { gmail, teams, chat, other },
       settings,
     });
 
@@ -90,10 +91,17 @@ export function createBackupView(): HTMLElement {
   exportChatBtn.textContent = t('options_export_chat');
   exportChatBtn.onclick = () => triggerExport('chat');
 
+  const exportOtherBtn = document.createElement('button');
+  exportOtherBtn.id = 'export-other-btn';
+  exportOtherBtn.className = 'btn btn-secondary';
+  exportOtherBtn.textContent = t('options_export_other');
+  exportOtherBtn.onclick = () => triggerExport('other');
+
   exportBtnRow.appendChild(exportAllBtn);
   exportBtnRow.appendChild(exportGmailBtn);
   exportBtnRow.appendChild(exportTeamsBtn);
   exportBtnRow.appendChild(exportChatBtn);
+  exportBtnRow.appendChild(exportOtherBtn);
 
   exportSection.appendChild(exportTitle);
   exportSection.appendChild(exportDesc);
@@ -135,12 +143,16 @@ export function createBackupView(): HTMLElement {
     summary.className = 'preview-summary';
     summary.innerHTML = `
       <strong>${t('options_import_preview_title')}</strong><br/>
-      Gmail: ${currentPreview.counts.gmail} / Teams: ${currentPreview.counts.teams} / Chat: ${currentPreview.counts.chat}<br/>
+      Gmail: ${currentPreview.counts.gmail} / Teams: ${currentPreview.counts.teams} / Chat: ${currentPreview.counts.chat} / ${t('options_tab_other')}: ${currentPreview.counts.other}<br/>
       ${currentPreview.settings ? `<em>${t('options_import_has_settings')}</em>` : ''}
     `;
     previewBox.appendChild(summary);
 
-    const totalTemplates = currentPreview.counts.gmail + currentPreview.counts.teams + currentPreview.counts.chat;
+    const totalTemplates =
+      currentPreview.counts.gmail +
+      currentPreview.counts.teams +
+      currentPreview.counts.chat +
+      currentPreview.counts.other;
     if (totalTemplates === 0) {
       const emptyWarning = document.createElement('div');
       emptyWarning.className = 'preview-empty-warning';

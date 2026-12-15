@@ -459,4 +459,123 @@ describe('inserter insertContent', () => {
     expect(result.method).toBe('html');
     expect(execHtmlCalledWithSelectedRange).toBe(true);
   });
+
+  it('inserts into textarea via execCommand when supported and places cursor at {{cursor}}', async () => {
+    const textarea = document.createElement('textarea');
+    textarea.value = 'Before ;kw After';
+    document.body.appendChild(textarea);
+    textarea.setSelectionRange(7, 10); // selects ';kw'
+
+    document.execCommand = vi.fn((cmd: string, _showUI: boolean, val?: string) => {
+      if (cmd === 'insertText' && typeof val === 'string') {
+        const s = textarea.selectionStart ?? 0;
+        const e = textarea.selectionEnd ?? s;
+        textarea.value = textarea.value.slice(0, s) + val + textarea.value.slice(e);
+        textarea.setSelectionRange(s + val.length, s + val.length);
+        return true;
+      }
+      return false;
+    });
+
+    const content: RenderedContent = {
+      html: '<div>Line1<br>Line2</div>',
+      text: 'Line1\nLine2',
+      chatText: 'Line1\nLine2',
+      chatHtml: '<div>Line1<br>Line2</div>',
+      ast: [
+        {
+          t: 'div',
+          c: [
+            { t: '#text', v: 'Line1' },
+            { t: 'br' },
+            { t: '#text', v: CURSOR_MARK },
+            { t: '#text', v: 'Line2' },
+          ],
+        },
+      ],
+    };
+
+    const result = await insertContent(textarea, content, ['insertText'], false, true);
+    expect(result).toEqual({ ok: true, method: 'insertText' });
+    expect(textarea.value).toBe('Before Line1\nLine2 After');
+    // 'Before ' (7) + 'Line1\n' (6) = 13
+    expect(textarea.selectionStart).toBe(13);
+    expect(textarea.selectionEnd).toBe(13);
+
+    textarea.remove();
+  });
+
+  it('falls back to native value setter when execCommand fails on textarea and converts newlines to spaces on input', async () => {
+    const textarea = document.createElement('textarea');
+    textarea.value = ';kw';
+    document.body.appendChild(textarea);
+    textarea.setSelectionRange(0, 3);
+
+    let inputCount = 0;
+    textarea.addEventListener('input', () => {
+      inputCount++;
+    });
+    document.execCommand = vi.fn(() => false);
+
+    const multiline: RenderedContent = {
+      html: '<div>A<br>B</div>',
+      text: 'A\nB',
+      chatText: 'A\nB',
+      chatHtml: '<div>A<br>B</div>',
+      ast: [{ t: 'div', c: [{ t: '#text', v: 'A' }, { t: 'br' }, { t: '#text', v: 'B' }] }],
+    };
+
+    const taRes = await insertContent(textarea, multiline, ['insertText'], false, true);
+    expect(taRes).toEqual({ ok: true, method: 'insertText' });
+    expect(textarea.value).toBe('A\nB');
+    expect(inputCount).toBe(1);
+    textarea.remove();
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = 'prefix ;kw';
+    document.body.appendChild(input);
+    input.setSelectionRange(7, 10);
+
+    const inRes = await insertContent(input, multiline, ['insertText'], false, true);
+    expect(inRes).toEqual({ ok: true, method: 'insertText' });
+    expect(input.value).toBe('prefix A B');
+    input.remove();
+  });
+
+  it('places caret at {{cursor}} after plain-text paste succeeds', async () => {
+    editor.textContent = '';
+    const range = document.createRange();
+    range.selectNodeContents(editor);
+    range.collapse(true);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+
+    editor.addEventListener('paste', (e: Event) => {
+      const ce = e as ClipboardEvent;
+      ce.preventDefault();
+      const text = ce.clipboardData?.getData('text/plain') || '';
+      editor.textContent = text;
+      const tNode = editor.firstChild as Text;
+      const endRange = document.createRange();
+      endRange.setStart(tNode, tNode.data.length);
+      endRange.collapse(true);
+      sel?.removeAllRanges();
+      sel?.addRange(endRange);
+    });
+
+    const cursorContent: RenderedContent = {
+      html: '<div>Hi !</div>',
+      text: 'Hi !',
+      chatText: 'Hi !',
+      chatHtml: '<div>Hi !</div>',
+      ast: [{ t: 'div', c: [{ t: '#text', v: `Hi ${CURSOR_MARK}!` }] }],
+    };
+
+    const result = await insertContent(editor, cursorContent, ['paste'], false, true);
+    expect(result).toEqual({ ok: true, method: 'paste' });
+    expect(editor.textContent).toBe('Hi !');
+    expect(sel?.getRangeAt(0).startOffset).toBe(3);
+  });
 });

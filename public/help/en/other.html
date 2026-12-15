@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Other — FluxSnip Help</title>
+    <link rel="stylesheet" href="../help.css" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="top">
+      <p class="brand">FluxSnip <span>Help</span></p>
+      <p class="lang-switch"><a href="../ja/other.html" lang="ja" hreflang="ja">日本語</a></p>
+    </header>
+    <div class="layout">
+      <nav class="sidenav" aria-label="Help pages">
+        <a href="index.html">Overview</a>
+        <a href="gmail.html">Gmail</a>
+        <a href="teams.html">Teams</a>
+        <a href="chat.html">Google Chat</a>
+        <a href="other.html" aria-current="page">Other</a>
+        <a href="settings.html">Settings</a>
+        <a href="backup.html">Backup</a>
+      </nav>
+      <main id="content">
+        <h1>Other</h1>
+        <p class="lede">Templates on this tab work on all websites other than Gmail, Microsoft Teams, and Google Chat. They insert plain text into standard forms and web editors such as forums and X.</p>
+        <p>How to create, save, and search templates is on the <a href="index.html">overview</a>.</p>
+
+        <h2>Insert</h2>
+        <p>Focus a text field, type the keyword, and press <kbd>Tab</kbd>. Or open the picker (default <kbd>Alt</kbd>+<kbd>J</kbd>) and press <kbd>Enter</kbd>.</p>
+        <ul>
+          <li><strong>Single-line inputs</strong> (<code>&lt;input type="text"&gt;</code>, <code>search</code>, <code>url</code>, <code>tel</code>): line breaks in the template are converted to spaces.</li>
+          <li><strong>Multi-line textareas</strong> (<code>&lt;textarea&gt;</code>) and <strong>rich text boxes</strong> (<code>contenteditable</code>, such as X’s composer): line breaks are preserved as plain text.</li>
+        </ul>
+
+        <h2>Available variables</h2>
+        <p>This tab stores plain text only, without rich formatting. You can use these placeholders:</p>
+        <ul>
+          <li><code>{{date}}</code> / <code>{{date:format}}</code> — today’s date</li>
+          <li><code>{{time}}</code> — current time</li>
+          <li><code>{{weekday}}</code> — day of the week</li>
+          <li><code>{{cursor}}</code> — caret position after expansion</li>
+        </ul>
+        <p>Recipient and sender variables such as <code>{{to.name}}</code> and <code>{{from.name}}</code> are for Gmail only.</p>
+
+        <h2>Excluded fields and sites</h2>
+        <p>For security and compatibility, FluxSnip does not activate on:</p>
+        <ul>
+          <li>Password inputs (<code>type="password"</code>), <code>email</code>, <code>number</code>, read-only, or disabled fields</li>
+          <li>Gmail, Microsoft Teams, and Google Chat (each uses its own dedicated tab)</li>
+        </ul>
+      </main>
+    </div>
+    <p class="page-footer">This page follows your system’s light or dark appearance.</p>
+  </body>
+</html>

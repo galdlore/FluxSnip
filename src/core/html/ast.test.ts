@@ -5,8 +5,12 @@ import {
   astToDom,
   astToHtml,
   astToPlainText,
+  astToRawPlainText,
+  isRawPlainAst,
   joinSplitPlaceholders,
+  plainTextToHtml,
 } from './ast';
+import { sanitizeHtmlToAst } from './sanitize';
 import type { AstNode } from '../types';
 
 describe('ast serializers', () => {
@@ -361,6 +365,33 @@ describe('ast serializers', () => {
       const text = astToChatText(ast);
       expect(text).toContain('1. Parent 1');
       expect(text).toContain('  1. Child 1.1');
+    });
+  });
+
+  describe('plain text lossless roundtrip', () => {
+    it('preserves leading/trailing whitespace, consecutive blank lines, and HTML special characters', () => {
+      const samples = [
+        '',
+        '  leading space',
+        'trailing space  ',
+        'line1\n\n\nline2',
+        '\n\nleading newline and <script>alert(1)</script> & "quotes"\n',
+      ];
+
+      for (const sample of samples) {
+        const html = plainTextToHtml(sample);
+        const ast = sanitizeHtmlToAst(html);
+        expect(isRawPlainAst(ast)).toBe(true);
+        expect(astToRawPlainText(ast)).toBe(sample);
+      }
+    });
+
+    it('falls back to astToPlainText when AST contains rich elements', () => {
+      const richAst: AstNode[] = [
+        { t: 'p', c: [{ t: '#text', v: 'Hello ' }, { t: 'b', c: [{ t: '#text', v: 'World' }] }] },
+      ];
+      expect(isRawPlainAst(richAst)).toBe(false);
+      expect(astToRawPlainText(richAst)).toBe('Hello World');
     });
   });
 });

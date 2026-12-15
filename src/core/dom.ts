@@ -1,3 +1,29 @@
+import type { InsertionTarget, TextControlSelection } from './types';
+
+export type TextInputControl = HTMLInputElement | HTMLTextAreaElement;
+
+const SUPPORTED_TEXT_INPUT_TYPES = new Set(['', 'text', 'search', 'url', 'tel']);
+
+/**
+ * Determines whether an element is an editable text input or textarea supported by FluxSnip.
+ */
+export function isTextInputControl(el: Element | null): el is TextInputControl {
+  if (!el) return false;
+  if (el instanceof HTMLTextAreaElement) {
+    return !el.readOnly && !el.disabled;
+  }
+  if (el instanceof HTMLInputElement) {
+    if (el.readOnly || el.disabled) return false;
+    const type = (el.getAttribute('type') ?? el.type ?? '').toLowerCase();
+    return SUPPORTED_TEXT_INPUT_TYPES.has(type);
+  }
+  return false;
+}
+
+export function isTextControlSelection(target?: InsertionTarget | null): target is TextControlSelection {
+  return !!target && typeof target === 'object' && 'kind' in target && target.kind === 'textControl';
+}
+
 /**
  * DOM utility functions for content scripts and UI components.
  * Content scripts build nodes with DOM methods only and never assign innerHTML.
@@ -125,4 +151,36 @@ export function restoreRange(editor: HTMLElement, range?: Range | null): boolean
     console.warn('[FluxSnip] Safe guard in restoreRange:', err);
     return false;
   }
+}
+
+/**
+ * Whether the insertion target is connected and valid inside the editor.
+ */
+export function isTargetInside(editor: HTMLElement, target?: InsertionTarget | null): boolean {
+  if (!target) return false;
+  if (isTextControlSelection(target)) {
+    if (!editor.isConnected || !isTextInputControl(editor)) return false;
+    const len = editor.value.length;
+    return target.start >= 0 && target.start <= target.end && target.end <= len;
+  }
+  return isRangeInside(editor, target);
+}
+
+/**
+ * Restores selection to the given InsertionTarget (Range or TextControlSelection) in the editor.
+ */
+export function restoreTarget(editor: HTMLElement, target?: InsertionTarget | null): boolean {
+  if (!target) return false;
+  if (isTextControlSelection(target)) {
+    if (!isTargetInside(editor, target) || !isTextInputControl(editor)) return false;
+    try {
+      editor.focus();
+      editor.setSelectionRange(target.start, target.end);
+      return editor.selectionStart === target.start && editor.selectionEnd === target.end;
+    } catch (err) {
+      console.warn('[FluxSnip] Safe guard in restoreTarget:', err);
+      return false;
+    }
+  }
+  return restoreRange(editor, target);
 }

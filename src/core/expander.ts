@@ -1,6 +1,13 @@
 import type { PlatformAdapter } from './adapter';
+import { isTextInputControl } from './dom';
 import { extractTrailingToken, findTemplateMatch } from './keyword';
-import type { Template } from './types';
+import type { InsertionTarget, Template } from './types';
+
+export interface ExpandMatch {
+  template: Template;
+  target: InsertionTarget;
+  range?: Range;
+}
 
 /**
  * Finds the rightmost descendant Text node within node, up to a certain child offset if node is an Element.
@@ -127,7 +134,35 @@ export function tryExpand(
   adapter: PlatformAdapter,
   editor: HTMLElement,
   templates: Template[]
-): { template: Template; range: Range } | null {
+): ExpandMatch | null {
+  if (isTextInputControl(editor)) {
+    const start = editor.selectionStart;
+    const end = editor.selectionEnd;
+    if (start === null || end === null || start !== end) {
+      return null;
+    }
+
+    const textBefore = editor.value.slice(0, start);
+    const token = extractTrailingToken(textBefore);
+    if (!token) {
+      return null;
+    }
+
+    const match = findTemplateMatch(token, templates);
+    if (!match) {
+      return null;
+    }
+
+    return {
+      template: match.template,
+      target: {
+        kind: 'textControl',
+        start: start - match.matchedToken.length,
+        end: start,
+      },
+    };
+  }
+
   const sel = window.getSelection();
   if (!sel || !sel.isCollapsed || sel.rangeCount === 0) {
     return null;
@@ -176,5 +211,5 @@ export function tryExpand(
     return null;
   }
 
-  return { template: match.template, range: tokenRange };
+  return { template: match.template, target: tokenRange, range: tokenRange };
 }

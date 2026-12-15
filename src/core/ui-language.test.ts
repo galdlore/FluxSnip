@@ -18,6 +18,7 @@ describe('ui language', () => {
 
   it('builds a help page path for each language', () => {
     expect(helpPagePath('en', 'gmail')).toBe('/help/en/gmail.html');
+    expect(helpPagePath('ja', 'other')).toBe('/help/ja/other.html');
     expect(helpPagePath('ja', 'backup')).toBe('/help/ja/backup.html');
   });
 

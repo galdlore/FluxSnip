@@ -1,5 +1,5 @@
-export type Platform = 'gmail' | 'teams' | 'chat';
-export const PLATFORMS: readonly Platform[] = ['gmail', 'teams', 'chat'] as const;
+export type Platform = 'gmail' | 'teams' | 'chat' | 'other';
+export const PLATFORMS: readonly Platform[] = ['gmail', 'teams', 'chat', 'other'] as const;
 
 /* ---------- HTML AST ---------- */
 export interface AstText {
@@ -56,7 +56,11 @@ export interface ChatTemplate extends BaseTemplate {
   platform: 'chat';
 }
 
-export type Template = GmailTemplate | TeamsTemplate | ChatTemplate;
+export interface OtherTemplate extends BaseTemplate {
+  platform: 'other';
+}
+
+export type Template = GmailTemplate | TeamsTemplate | ChatTemplate | OtherTemplate;
 
 /* ---------- Settings ---------- */
 export interface KeyCombo {
@@ -89,7 +93,7 @@ export const FIELD_WAIT_SAFE_MS = 600;
 
 export const DEFAULT_SETTINGS: Settings = {
   pickerShortcut: { code: 'KeyJ', ctrl: false, alt: true, shift: false, meta: false },
-  enabled: { gmail: true, teams: true, chat: true },
+  enabled: { gmail: true, teams: true, chat: true, other: true },
   fieldWaitMs: 150,
   uiLanguage: 'auto',
 };
@@ -132,6 +136,14 @@ export interface InsertResult {
   method?: InsertMethod;
   message?: string;
 }
+
+export interface TextControlSelection {
+  kind: 'textControl';
+  start: number;
+  end: number;
+}
+
+export type InsertionTarget = Range | TextControlSelection;
 
 /* ---------- Constants ---------- */
 export const KEYWORD_PATTERN = /^[\p{L}\p{N}\p{M}_\-;:.!/@#\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65\u30FB\u30FC]{1,32}$/u;
